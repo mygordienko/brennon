@@ -65,9 +65,14 @@ services:
       BRENNON_TICKET_ATTACHMENTS_STORAGE_S3_ENDPOINT: "http://rustfs:9000"
       BRENNON_TICKET_ATTACHMENTS_STORAGE_S3_CREDENTIALS_ACCESS_KEY_ID: "rustfsadmin"
       BRENNON_TICKET_ATTACHMENTS_STORAGE_S3_CREDENTIALS_SECRET_ACCESS_KEY: "rustfsadminpassword"
+      BRENNON_PROFILE_IMAGES_STORAGE_ACTIVE: "s3"
+      BRENNON_PROFILE_IMAGES_STORAGE_S3_ENDPOINT: "http://rustfs:9000"
+      BRENNON_PROFILE_IMAGES_STORAGE_S3_CREDENTIALS_ACCESS_KEY_ID: "rustfsadmin"
+      BRENNON_PROFILE_IMAGES_STORAGE_S3_CREDENTIALS_SECRET_ACCESS_KEY: "rustfsadminpassword"
     restart: always
     volumes:
       - ./log:/var/log/brennon
+      - ./profile:/tmp/brennon/profile
     depends_on:
       - db
       - rustfs

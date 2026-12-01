@@ -76,3 +76,12 @@ tasks.named('test') {
 	// NOTE: enable profile to make Spring pick up application-test.yaml
 	systemProperty 'spring.profiles.active', 'test'
 }
+
+
+// NOTE: enable JDK-based image for profiling
+// tasks.named('bootBuildImage') {
+//     runImage.set("paketobuildpacks/ubuntu-resolute-run:0.0.55")
+// 	environment = [
+//         "BP_JVM_TYPE" : "JDK"
+//     ]
+// }

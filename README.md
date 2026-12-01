@@ -110,6 +110,42 @@ management:
 ```
 
 
+## Profiling
+
+To get heap dump (.hprof) or profiling report (.jfr) the first step is to use JDK based image. By default base images used by Paketo (which is used by Spring Boot Gradle plugin) are JRE based, that is there will be no `jcmd` or `jmap` or even `bash` inside the running container.
+
+Enable JDK image in `build.gradle`
+
+```groovy
+tasks.named('bootBuildImage') {
+    runImage.set("paketobuildpacks/ubuntu-resolute-run:0.0.55")
+	environment = [
+        "BP_JVM_TYPE" : "JDK"
+    ]
+}
+```
+
+* To get heap dump, execute inside container
+
+```
+jcmd <PID> GC.heap_dump /tmp/brennon/profile/brennon1.hprof
+```
+
+* To get profile report, execute inside container
+
+```
+jcmd <PID> JFR.start duration=60s settings=profile filename=/tmp/brennon/profile/brennon4.jfr
+```
+
+**NOTE:** Ensure that the target destination is writable (for docker compose one option is to mount host directory)
+
+**NOTE:** Paketo images are built with layers so when accessed directly wiht `docker compose exec -it <service> bash` the `java` executable won't be available, becuse it is hidden in `/layers` folder and there is no proper PATH configured. You shoud run commands via Packeto **launcher** 
+
+```
+docker compose exec -it <service-name> /cnb/lifecycle/launcher bash
+```
+
+
 ## Things to note
 
 * Custom caching policy for user profile images. See `ProfileImageRestController` and `ProfileImageHttpCachingConfiguration`. By default Spring Security adds response headers to prevent data from being cached. If we want to override that we have to add custom `SecurityFilterChain`. Profile image URLs include the image file ID, so a new image gets a new URL and browsers can cache images for a long time.
