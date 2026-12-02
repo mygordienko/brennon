@@ -18,6 +18,7 @@ import com.mygordienko.brennon.profile.BrennonUserProfileInfoApi;
 import com.mygordienko.brennon.profile.internal.BrennonUserProfileService;
 import com.mygordienko.brennon.ticket.adapter.jdbc.JdbcTicketStorage;
 import com.mygordienko.brennon.ticket.adapter.jdbc.TicketCrudRepository;
+import com.mygordienko.brennon.ticket.adapter.rest.TicketAttachmentUrlResolver;
 import com.mygordienko.brennon.ticket.adapter.storage.LocalFileSystemTicketAttachmentStorage;
 import com.mygordienko.brennon.ticket.adapter.storage.S3TicketAttachmentStorage;
 import com.mygordienko.brennon.ticket.internal.TicketAttachmentService;
@@ -46,6 +47,11 @@ public class TicketServiceConfiguration {
     @Bean
     public TicketSecurityManager ticketSecurityManager(BrennonUserAccountApi userAccountApi) {
         return new TicketSecurityManager(userAccountApi);
+    }
+
+    @Bean
+    public TicketAttachmentUrlResolver ticketAttachmentUrlResolver() {
+        return new TicketAttachmentUrlResolver();
     }
 
     @Bean

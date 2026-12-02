@@ -31,21 +31,25 @@ import com.mygordienko.brennon.ticket.TicketId;
 import com.mygordienko.brennon.ticket.TicketRecordView;
 import com.mygordienko.brennon.ticket.TicketReplyId;
 import com.mygordienko.brennon.ticket.TicketStatus;
+import com.mygordienko.brennon.ticket.adapter.rest.TicketAttachmentUrlResolver;
 import com.mygordienko.brennon.ticket.internal.TicketService;
 
 import jakarta.servlet.http.HttpServletResponse;
 
 @Controller
 public class TicketController {
-    public TicketController(TicketService ticketService, ProfileImageUrlResolver profileImageUrlResolver) {
+    public TicketController(TicketService ticketService, ProfileImageUrlResolver profileImageUrlResolver,
+            TicketAttachmentUrlResolver ticketAttachmentUrlResolver) {
         this.ticketService = ticketService;
         this.profileImageUrlResolver = profileImageUrlResolver;
+        this.ticketAttachmentUrlResolver = ticketAttachmentUrlResolver;
     }
 
     private static final Logger log = LoggerFactory.getLogger("com.mygordienko.brennon.ticket.adapter.web.TicketController");
 
     private final TicketService ticketService;
     private final ProfileImageUrlResolver profileImageUrlResolver;
+    private final TicketAttachmentUrlResolver ticketAttachmentUrlResolver;
 
     @GetMapping("/tickets/my")
     public String getMyTickets(
@@ -485,6 +489,7 @@ public class TicketController {
                         attach.getAuthorId().toString(),
                         attach.getReplyId().map(Object::toString).orElse(null),
                         attach.getName(),
+                        ticketAttachmentUrlResolver.resolve(attach),
                         attach.getCreated(),
                         new TicketAttachmentDto.UserRelationDto(
                             attach.getUserRelation().isAuthor())

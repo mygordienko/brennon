@@ -115,7 +115,7 @@
                                 class="px-3 py-2 rounded-lg border border-(--color-control-border) hover:bg-[#222222] transition-colors">
                                 <!-- NOTE: backend sets Content-Disposition with fileName-->
                                 <a  th:text="${attachment.name()}"
-                                    th:href="@{/api/v1/tickets/{ticketId}/attachments/{attachmentId}(ticketId=${ticket.id()}, attachmentId=${attachment.id()})}" download></a>
+                                    th:href="${attachment.downloadUrl()}" download></a>
                             </div>
                         </div>
 

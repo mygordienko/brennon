@@ -112,4 +112,26 @@ class BrennonApplicationTests {
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("/api/v1/profile/2/images/file-2")));
 	}
+
+	@Test
+	void ticketDetailsRendersAttachmentDownloadUrl() throws Exception {
+		var ticketId = 9002L;
+		var attachmentId = 7;
+		jdbcTemplate.update("""
+				insert into tickets (id, subject, text, status, author_id, version, created, updated, last_attachment_id, last_reply_id)
+				values (?, ?, ?, ?, ?, ?, now(), now(), 7, 0)
+				""", ticketId, "Ticket with attachment", "Ticket text", "0010", "1", 0);
+		jdbcTemplate.update("""
+				insert into ticket_attachments (id, ticket_id, file_id, name, author_id, created)
+				values (?, ?, ?, ?, ?, now())
+				""", attachmentId, ticketId, "file-7", "screenshot.png", "2");
+
+		mockMvc.perform(get("/tickets/" + ticketId).with(user("john@mail.com").authorities(
+				new SimpleGrantedAuthority("user:read"),
+				new SimpleGrantedAuthority("user:write"),
+				new SimpleGrantedAuthority("support:read"),
+				new SimpleGrantedAuthority("support:write"))))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("/api/v1/tickets/9002/attachments/7")));
+	}
 }

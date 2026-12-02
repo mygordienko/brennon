@@ -7,6 +7,7 @@ public record TicketAttachmentDto(
     String authorId,
     String replyId,
     String name,
+    String downloadUrl,
     OffsetDateTime created,
     UserRelationDto currentUserRelation
 ) {
