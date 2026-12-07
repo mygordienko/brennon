@@ -2,6 +2,7 @@
 # shared HTTP sessions in Redis, single database, shared object storage.
 
 x-brennon-environment: &brennon-environment
+  # TODO: when TLS is terminated at Nginx, set SERVER_FORWARD_HEADERS_STRATEGY=framework
   SPRING_DATASOURCE_URL: "jdbc:postgresql://db:5432/brennon?currentSchema=brennon"
   SPRING_DATASOURCE_USERNAME: "postgres"
   SPRING_DATASOURCE_PASSWORD: "example"
@@ -17,7 +18,6 @@ x-brennon-environment: &brennon-environment
   BRENNON_PROFILE_IMAGES_STORAGE_S3_CREDENTIALS_SECRET_ACCESS_KEY: "rustfsadminpassword"
   SPRING_DATA_REDIS_HOST: "redis"
   SPRING_DATA_REDIS_PORT: "6379"
-  BRENNON_SESSION_REDIS_ENABLED: "true"
 
 x-brennon-service: &brennon-service
   image: brennon:0.0.1-SNAPSHOT

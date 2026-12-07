@@ -42,6 +42,10 @@ class BrennonApplicationTests {
 			.withUrlParam("currentSchema", "brennon")
 			.withInitScript("init.sql");
 
+	@Container
+	static GenericContainer<?> redisContainer = new GenericContainer<>(DockerImageName.parse("redis:8-alpine"))
+			.withExposedPorts(6379);
+
 	/**
 	 * NOTE: THere is no official Rustfs testcontainer yet.
 	 */
@@ -56,6 +60,9 @@ class BrennonApplicationTests {
 
 	@DynamicPropertySource
     static void configureProperties(DynamicPropertyRegistry registry) {
+		registry.add("spring.data.redis.host", redisContainer::getHost);
+		registry.add("spring.data.redis.port", () -> redisContainer.getMappedPort(6379));
+
 		String host = rustFsContainer.getHost();
         Integer mappedPort = rustFsContainer.getMappedPort(9000);
 

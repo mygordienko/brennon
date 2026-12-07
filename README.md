@@ -33,8 +33,9 @@ Helpdesk platform
 ### Scalable deployment
 
 `ci/docker/docker-compose-scalable.yml` runs Nginx in front of 3 brennon instances. HTTP sessions are
-stored in Redis via Spring Session (`brennon.session.redis.enabled=true`) and serialized as JSON, so any
-instance can serve any request and no sticky sessions are needed.
+stored in Redis via Spring Session and serialized as JSON, so any instance can serve any request and no
+sticky sessions are needed. Redis is a required backing service for every non-test run; both compose
+manifests start it.
 
 ```
 ./gradlew bootBuildImage
@@ -49,6 +50,10 @@ To change the instance count, add (or remove) a `brennon-N` service and the matc
 line in the Nginx `upstream` block of `ci/docker/nginx/default.conf`; 3 instances is the expected maximum.
 
 **NOTE:** Redis runs with AOF persistence and the default `noeviction` policy, evicting session keys would log users out.
+
+**NOTE:** `server.forward-headers-strategy` is intentionally not set. Once TLS termination is added in front of the
+application, set it to `framework` so redirects and secure cookies use the public scheme and host; see the TODOs in
+the compose manifests.
 
 **NOTE:** Liquibase takes its own database lock, so simultaneous startup of several instances serializes
 migrations instead of running them twice.
