@@ -14,6 +14,21 @@ services:
     volumes:
       - ./init-scripts:/docker-entrypoint-initdb.d
 
+  # NOTE: shared HTTP sessions of brennon instances
+  redis:
+    image: redis:8-alpine
+    restart: always
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - 6379:6379
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   # Default credentials: admin / admin
   otel-lgtm:
     image: grafana/otel-lgtm
@@ -45,3 +60,4 @@ services:
 
 volumes:
   rustfs_data:
+  redis_data:

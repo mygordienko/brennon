@@ -28,6 +28,36 @@ Helpdesk platform
 * docker
   - [just backing services](ci/docker/docker-compose-backing-services.yml)
   - [full config including brennon service](ci/docker/docker-compose.yml)
+  - [scalable config: Nginx + 3 brennon instances + Redis sessions](ci/docker/docker-compose-scalable.yml)
+
+### Scalable deployment
+
+`ci/docker/docker-compose-scalable.yml` runs Nginx in front of 3 brennon instances. HTTP sessions are
+stored in Redis via Spring Session (`brennon.session.redis.enabled=true`) and serialized as JSON, so any
+instance can serve any request and no sticky sessions are needed.
+
+```
+./gradlew bootBuildImage
+mkdir -p ci/docker/log/brennon-{1,2,3} ci/docker/profile/brennon-{1,2,3}
+docker compose -f ci/docker/docker-compose-scalable.yml up -d
+```
+
+The application is available on http://localhost:8080. Single-instance deployment is still done with
+`ci/docker/docker-compose.yml`.
+
+To change the instance count, add (or remove) a `brennon-N` service and the matching `server brennon-N:8080`
+line in the Nginx `upstream` block of `ci/docker/nginx/default.conf`; 3 instances is the expected maximum.
+
+**NOTE:** Redis runs with AOF persistence and the default `noeviction` policy, evicting session keys would log users out.
+
+**NOTE:** Liquibase takes its own database lock, so simultaneous startup of several instances serializes
+migrations instead of running them twice.
+
+**NOTE:** session attributes are stored as JSON, they are readable in Redis and every new attribute type must be
+allowlisted in the `RedisSessionConfiguration` serializer.
+
+**NOTE:** pre-create the bind-mounted log/profile directories as shown above, otherwise Docker creates them as root
+and the non-root application container may fail to write logs and profiling data.
 
 ### Github Actions
 

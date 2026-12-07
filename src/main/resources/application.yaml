@@ -1,8 +1,12 @@
 server:
   port: 8080
+  # NOTE: behind Nginx the app must honour X-Forwarded-* headers for scheme/host
+  forward-headers-strategy: framework
   servlet:
     session:
       timeout: 10m
+      cookie:
+        name: JSESSIONID
 
 spring:
   # Disable autoconfiguration, S3-related beans will be created manually
@@ -69,6 +73,11 @@ logging:
 #    org.springframework.jdbc.core: TRACE
 
 brennon:
+  # NOTE: docker compose enables shared sessions via BRENNON_SESSION_REDIS_ENABLED=true,
+  # default false keeps local dev and tests on in-memory sessions
+  session:
+    redis:
+      enabled: false
   ticket:
     attachments:
       storage:

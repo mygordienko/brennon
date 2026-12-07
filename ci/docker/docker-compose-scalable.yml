@@ -1,0 +1,149 @@
+# Scalable brennon deployment: Nginx load balancer in front of 3 app instances,
+# shared HTTP sessions in Redis, single database, shared object storage.
+
+x-brennon-environment: &brennon-environment
+  SPRING_DATASOURCE_URL: "jdbc:postgresql://db:5432/brennon?currentSchema=brennon"
+  SPRING_DATASOURCE_USERNAME: "postgres"
+  SPRING_DATASOURCE_PASSWORD: "example"
+  MANAGEMENT_OTLP_METRICS_EXPORT_URL: "http://otel-lgtm:4318/v1/metrics"
+  MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: "http://otel-lgtm:4318/v1/traces"
+  BRENNON_TICKET_ATTACHMENTS_STORAGE_ACTIVE: "s3"
+  BRENNON_TICKET_ATTACHMENTS_STORAGE_S3_ENDPOINT: "http://rustfs:9000"
+  BRENNON_TICKET_ATTACHMENTS_STORAGE_S3_CREDENTIALS_ACCESS_KEY_ID: "rustfsadmin"
+  BRENNON_TICKET_ATTACHMENTS_STORAGE_S3_CREDENTIALS_SECRET_ACCESS_KEY: "rustfsadminpassword"
+  BRENNON_PROFILE_IMAGES_STORAGE_ACTIVE: "s3"
+  BRENNON_PROFILE_IMAGES_STORAGE_S3_ENDPOINT: "http://rustfs:9000"
+  BRENNON_PROFILE_IMAGES_STORAGE_S3_CREDENTIALS_ACCESS_KEY_ID: "rustfsadmin"
+  BRENNON_PROFILE_IMAGES_STORAGE_S3_CREDENTIALS_SECRET_ACCESS_KEY: "rustfsadminpassword"
+  SPRING_DATA_REDIS_HOST: "redis"
+  SPRING_DATA_REDIS_PORT: "6379"
+  BRENNON_SESSION_REDIS_ENABLED: "true"
+
+x-brennon-service: &brennon-service
+  image: brennon:0.0.1-SNAPSHOT
+  restart: always
+  environment: *brennon-environment
+  expose:
+    - "8080"
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    rustfs:
+      condition: service_started
+    otel-lgtm:
+      condition: service_started
+
+services:
+
+  db:
+    image: postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: example
+      POSTGRES_DB: brennon
+    expose:
+      - 5432
+    volumes:
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "brennon"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # NOTE: sessions are shared through Redis, AOF persistence avoids losing them on restart
+  redis:
+    image: redis:8-alpine
+    restart: always
+    command: ["redis-server", "--appendonly", "yes"]
+    expose:
+      - 6379
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rustfs:
+    image: rustfs/rustfs:1.0.1
+    container_name: rustfs-server
+    security_opt:
+      # NOTE: prevent privilege escalation
+      - "no-new-privileges:true"
+    ports:
+      # NOTE: S3 API and web console
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      # NOTE: storage path inside container
+      - RUSTFS_VOLUMES=/data/rustfs
+      - RUSTFS_ADDRESS=0.0.0.0:9000
+      - RUSTFS_CONSOLE_ADDRESS=0.0.0.0:9001
+      - RUSTFS_CONSOLE_ENABLE=true
+      - RUSTFS_ACCESS_KEY=rustfsadmin
+      - RUSTFS_SECRET_KEY=rustfsadminpassword
+    volumes:
+      - rustfs_data:/data
+    restart: unless-stopped
+
+  # Default credentials: admin / admin
+  otel-lgtm:
+    image: grafana/otel-lgtm
+    container_name: otel-lgtm
+    restart: always
+    ports:
+      - 3000:3000
+      - 4317:4317
+      - 4318:4318
+
+  # NOTE: single collector tails logs of every app instance via a glob pattern
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    container_name: otel-collector
+    volumes:
+      - ./otel-collector-scalable-config.yaml:/etc/otelcol-contrib/config.yaml
+      - ./log/brennon-1:/var/log/brennon/1:ro
+      - ./log/brennon-2:/var/log/brennon/2:ro
+      - ./log/brennon-3:/var/log/brennon/3:ro
+      - ./otel-data:/etc/otelcol-contrib/.data
+    depends_on:
+      - otel-lgtm
+
+  brennon-1:
+    <<: *brennon-service
+    volumes:
+      - ./log/brennon-1:/var/log/brennon
+      - ./profile/brennon-1:/tmp/brennon/profile
+
+  brennon-2:
+    <<: *brennon-service
+    volumes:
+      - ./log/brennon-2:/var/log/brennon
+      - ./profile/brennon-2:/tmp/brennon/profile
+
+  brennon-3:
+    <<: *brennon-service
+    volumes:
+      - ./log/brennon-3:/var/log/brennon
+      - ./profile/brennon-3:/tmp/brennon/profile
+
+  nginx:
+    image: nginx:1.31-alpine
+    restart: always
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - brennon-1
+      - brennon-2
+      - brennon-3
+
+volumes:
+  rustfs_data:
+  redis_data:
