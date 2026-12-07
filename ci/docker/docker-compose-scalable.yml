@@ -2,7 +2,9 @@
 # shared HTTP sessions in Redis, single database, shared object storage.
 
 x-brennon-environment: &brennon-environment
-  # TODO: when TLS is terminated at Nginx, set SERVER_FORWARD_HEADERS_STRATEGY=framework
+  # when TLS is terminated at Nginx, set SERVER_FORWARD_HEADERS_STRATEGY=framework
+  # this is also needed for Spring Security redirects
+  SERVER_FORWARD_HEADERS_STRATEGY: "framework"
   SPRING_DATASOURCE_URL: "jdbc:postgresql://db:5432/brennon?currentSchema=brennon"
   SPRING_DATASOURCE_USERNAME: "postgres"
   SPRING_DATASOURCE_PASSWORD: "example"
@@ -22,7 +24,6 @@ x-brennon-environment: &brennon-environment
 x-brennon-service: &brennon-service
   image: brennon:0.0.1-SNAPSHOT
   restart: always
-  environment: *brennon-environment
   expose:
     - "8080"
   depends_on:
@@ -116,18 +117,27 @@ services:
 
   brennon-1:
     <<: *brennon-service
+    environment: 
+      <<: *brennon-environment
+      MANAGEMENT_METRICS_TAGS_INSTANCE: 1
     volumes:
       - ./log/brennon-1:/var/log/brennon
       - ./profile/brennon-1:/tmp/brennon/profile
 
   brennon-2:
     <<: *brennon-service
+    environment: 
+      <<: *brennon-environment
+      MANAGEMENT_METRICS_TAGS_INSTANCE: 2
     volumes:
       - ./log/brennon-2:/var/log/brennon
       - ./profile/brennon-2:/tmp/brennon/profile
 
   brennon-3:
     <<: *brennon-service
+    environment: 
+      <<: *brennon-environment
+      MANAGEMENT_METRICS_TAGS_INSTANCE: 3
     volumes:
       - ./log/brennon-3:/var/log/brennon
       - ./profile/brennon-3:/tmp/brennon/profile

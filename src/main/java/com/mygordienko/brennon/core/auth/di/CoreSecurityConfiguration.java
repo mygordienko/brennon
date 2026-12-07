@@ -9,9 +9,11 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.util.matcher.RequestHeaderRequestMatcher;
 
 import com.mygordienko.brennon.core.auth.adapter.jdbc.JdbcBrennonUserDetailsStorage;
+import com.mygordienko.brennon.core.auth.adapter.web.CsrfTokenEagerInitializationFilter;
 import com.mygordienko.brennon.core.auth.adapter.web.HxRefreshHeaderAuthenticationEntryPoint;
 
 @Configuration
@@ -46,7 +48,8 @@ public class CoreSecurityConfiguration {
                 .exceptionHandling(ex -> ex
                     // NOTE: custom entry point for HTMX requests
                     .defaultAuthenticationEntryPointFor(htmxEntryPoint, htmxRequestMatcher)
-                );
+                )
+                .addFilterAfter(new CsrfTokenEagerInitializationFilter(), CsrfFilter.class);
 
         return http.build();
     }

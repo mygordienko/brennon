@@ -51,9 +51,7 @@ line in the Nginx `upstream` block of `ci/docker/nginx/default.conf`; 3 instance
 
 **NOTE:** Redis runs with AOF persistence and the default `noeviction` policy, evicting session keys would log users out.
 
-**NOTE:** `server.forward-headers-strategy` is intentionally not set. Once TLS termination is added in front of the
-application, set it to `framework` so redirects and secure cookies use the public scheme and host; see the TODOs in
-the compose manifests.
+**NOTE:** `server.forward-headers-strategy` is set to `framework` to make Spring Security's "redirect to login" work behind Nginx. This property is also relevant with TLS termination on LB side.
 
 **NOTE:** Liquibase takes its own database lock, so simultaneous startup of several instances serializes
 migrations instead of running them twice.
