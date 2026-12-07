@@ -64,6 +64,10 @@ allowlisted in the `RedisSessionConfiguration` serializer.
 **NOTE:** pre-create the bind-mounted log/profile directories as shown above, otherwise Docker creates them as root
 and the non-root application container may fail to write logs and profiling data.
 
+**NOTE:** Nginx resolves upstream service names only at startup. If an application container is recreated with a new
+IP, restart Nginx (`docker compose -f ci/docker/docker-compose-scalable.yml restart nginx`) so it picks up the new
+address.
+
 ### Github Actions
 
 see [manifest](./.github/workflows/ci-default.yml)
